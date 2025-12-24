@@ -1,0 +1,121 @@
+erDiagram
+    Resident {
+        string resident_id PK
+        string permit_id FK
+        boolean is_active
+    }
+
+    TransientUser {
+        string transient_id PK
+        string payment_method
+        datetime entry_time
+        datetime exit_time
+        boolean has_free_hours_used
+        datetime free_hours_start
+    }
+
+    OperationsStaff {
+        string staff_id PK
+        string role
+        boolean is_active
+        datetime access_start
+        datetime access_end
+    }
+
+    ReservationHolder {
+        string reservation_id PK
+        datetime reservation_start
+        datetime reservation_end
+        string payment_status
+        boolean has_free_hours_used
+        datetime free_hours_start
+    }
+
+    Permit {
+        string permit_id PK
+        string resident_id FK
+        datetime issue_date
+        datetime expiry_date
+        boolean has_active_vehicle
+    }
+
+    Vehicle {
+        string license_plate PK
+        string permit_id FK
+        string vehicle_type
+        boolean is_operations_vehicle
+        string resident_id FK
+        string transient_id FK
+        string staff_id FK
+        boolean is_paid_session
+    }
+
+    ParkingSpot {
+        string spot_id PK
+        boolean is_occupied
+        datetime occupancy_start
+    }
+
+    ResidentOnlySpot {
+        string resident_spot_id PK
+        string spot_id FK
+        boolean is_24_7
+    }
+
+    PaidParkingSpot {
+        string paid_spot_id PK
+        string spot_id FK
+        boolean is_24_7
+    }
+
+    FlexSpot {
+        string flex_spot_id PK
+        string spot_id FK
+        datetime resident_allowed_start
+        datetime resident_allowed_end
+        datetime transient_allowed_start
+        datetime transient_allowed_end
+        boolean is_active
+    }
+
+    PaymentSession {
+        string session_id PK
+        string transient_id FK
+        datetime start_time
+        datetime end_time
+        float amount
+        string payment_method
+        boolean is_free_hours
+        datetime grace_period_end
+    }
+
+    Violation {
+        string violation_id PK
+        string license_plate FK
+        string violation_type
+        datetime violation_time
+        string status
+        boolean is_active
+    }
+
+    Resident ||--o{ Vehicle : "owns"
+    TransientUser ||--o{ Vehicle : "owns"
+    OperationsStaff ||--o{ Vehicle : "owns"
+    Resident ||--o{ Permit : "has"
+    Permit ||--|| Vehicle : "covers"
+    TransientUser ||--o{ PaymentSession : "has"
+    ReservationHolder ||--o{ PaymentSession : "has"
+    Vehicle ||--o{ Violation : "receives"
+    ParkingSpot ||--o{ Vehicle : "occupies"
+    OperationsStaff ||--o{ ParkingSpot : "manages"
+    OperationsStaff ||--|| Vehicle : "exempts from violations"
+    ParkingSpot ||--|| ResidentOnlySpot : "is a"
+    ParkingSpot ||--|| PaidParkingSpot : "is a"
+    ParkingSpot ||--|| FlexSpot : "is a"
+    Resident ||--o{ ResidentOnlySpot : "can park"
+    Resident ||--o{ PaidParkingSpot : "can park"
+    TransientUser ||--o{ PaidParkingSpot : "can park"
+    ReservationHolder ||--o{ PaidParkingSpot : "can park"
+    Resident ||--o{ FlexSpot : "can park anytime"
+    TransientUser ||--o{ FlexSpot : "can park during allowed times"
+    ReservationHolder ||--o{ FlexSpot : "can park during allowed times" 

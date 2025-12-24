@@ -1,0 +1,61 @@
+{
+    "display_information": {
+        "name": "Smart Document Chat Bot",
+        "description": "Answers questions from documentation v1.2.0",
+        "background_color": "#0e4c60",
+        "long_description": "Answers questions from documentation. Currently supports contents from the following documents:\r\n\r\n1. Super Admin User Manual \r\n2. Admin User Guide\r\n3. Edge Device Installation and Monitoring Guide \r\n4. Integrations Guide"
+    },
+    "features": {
+        "bot_user": {
+            "display_name": "Smart Document Chat Bot",
+            "always_online": true
+        },
+        "slash_commands": [
+            {
+                "command": "/ping",
+                "url": "https://your-domain.com/slack/commands",
+                "description": "Test ping command",
+                "should_escape": false
+            }
+        ]
+    },
+    "oauth_config": {
+        "scopes": {
+            "bot": [
+                "app_mentions:read",
+                "channels:history",
+                "channels:read",
+                "chat:write",
+                "chat:write.public",
+                "commands",
+                "files:read",
+                "groups:history",
+                "groups:read",
+                "im:history",
+                "im:read",
+                "im:write",
+                "users:read",
+                "users:read.email",
+                "team:read"
+            ]
+        }
+    },
+    "settings": {
+        "event_subscriptions": {
+            "request_url": "https://your-domain.com/slack/events",
+            "bot_events": [
+                "app_mention",
+                "message.channels",
+                "message.groups",
+                "message.im"
+            ]
+        },
+        "interactivity": {
+            "is_enabled": true,
+            "request_url": "https://your-domain.com/slack/interactivity"
+        },
+        "org_deploy_enabled": false,
+        "socket_mode_enabled": false,
+        "token_rotation_enabled": false
+    }
+}

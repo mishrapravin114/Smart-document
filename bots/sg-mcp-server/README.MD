@@ -1,0 +1,1 @@
+ fastmcp dev smart-document-mcp-server.py:mcp_server

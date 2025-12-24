@@ -1,0 +1,29 @@
+server {
+    listen 80;
+    server_name bot-dev.your-domain.com;
+
+    # Reverse Proxy for /app1 → Docker app running on port 8000
+    location /app1/ {
+        proxy_pass http://localhost:8000/;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        rewrite ^/app1(/.*)$ /$1 break;  # Remove /app1 prefix before forwarding
+    }
+
+    # Reverse Proxy for /app2 → Docker app running on port 8001
+    location /app2/ {
+        proxy_pass http://localhost:8001/;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        rewrite ^/app2(/.*)$ /$1 break;  # Remove /app2 prefix before forwarding
+    }
+
+    # Logging (Optional for Debugging)
+    access_log /var/log/nginx/bot-dev.your-domain.com.access.log;
+    error_log /var/log/nginx/bot-dev.your-domain.com.error.log;
+}
+

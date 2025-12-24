@@ -1,0 +1,9 @@
+autogen-ext
+autogen-openai
+autogen-agentchat
+python-dotenv
+aiofiles
+openai 
+tiktoken
+browser-use
+colorama

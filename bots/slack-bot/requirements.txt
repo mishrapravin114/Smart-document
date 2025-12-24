@@ -1,0 +1,12 @@
+fastapi
+uvicorn
+python-dotenv
+slack-sdk
+python-multipart>=0.0.6
+colorama
+openai
+tortoise-orm 
+aiosqlite
+apscheduler
+requests
+jira

@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Gmail OAuth2 PKCE Auth</title>
+</head>
+<body>
+  <div id="content">Loading...</div>
+
+  <script>
+    // === CONFIGURATION ===
+    const clientId = "";
+    const clientSecret = ""; // Add your client secret here
+    const whitelist = [
+      "http://localhost:3000/sample_app.html",
+    ];
+
+    const authEndpoint = "https://accounts.google.com/o/oauth2/v2/auth";
+    const tokenEndpoint = "https://oauth2.googleapis.com/token";
+    const scope = "https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive https://www.googleapis.com/auth/documents https://www.googleapis.com/auth/gmail.modify https://www.googleapis.com/auth/userinfo.email openid https://www.googleapis.com/auth/userinfo.profile https://mail.google.com/ https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/calendar";
+
+    // === UI Helpers ===
+    function setStatus(msg) {
+      document.getElementById('content').innerHTML = `<p>${msg}</p>`;
+    }
+
+    // === PKCE Helpers ===
+    function generateCodeVerifier() {
+      const array = new Uint8Array(64);
+      crypto.getRandomValues(array);
+      return btoa(String.fromCharCode(...array)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+
+    async function generateCodeChallenge(verifier) {
+      const data = new TextEncoder().encode(verifier);
+      const digest = await crypto.subtle.digest("SHA-256", data);
+      return btoa(String.fromCharCode(...new Uint8Array(digest))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+
+    function getRedirectUriParam() {
+      const redirectUri = new URLSearchParams(window.location.search).get("redirect_uri");
+      if (!redirectUri || !whitelist.includes(redirectUri)) {
+        setStatus("❌ Invalid or missing redirect URI");
+        throw new Error("Untrusted or missing redirect_uri");
+      }
+      return redirectUri;
+    }
+
+    function saveTokens(tokens) {
+      tokens.expires_at = Date.now() + (tokens.expires_in * 1000);
+      sessionStorage.setItem("gmail_tokens", JSON.stringify(tokens));
+      sessionStorage.setItem("client", JSON.stringify({clientId, clientSecret}));
+    }
+
+    function getStoredTokens() {
+      const raw = sessionStorage.getItem("gmail_tokens");
+      if (!raw) return null;
+      const tokens = JSON.parse(raw);
+      if (Date.now() > tokens.expires_at) return null;
+      return tokens;
+    }
+
+    function redirectToApp(redirectUri, accessToken) {
+      // Ensure the redirect URI has the proper protocol
+      let fullRedirectUri = redirectUri;
+      if (!redirectUri.startsWith('http://') && !redirectUri.startsWith('https://')) {
+        fullRedirectUri = `http://${redirectUri}`;
+      }
+      
+      // Remove any existing hash from the redirect URI
+      const urlWithoutHash = fullRedirectUri.split('#')[0];
+      window.location.href = `${urlWithoutHash}#token=${encodeURIComponent(accessToken)}`;
+    }
+
+    async function startOAuthFlow(redirectUri) {
+      setStatus("🔐 Starting OAuth2 flow...");
+      const verifier = generateCodeVerifier();
+      const challenge = await generateCodeChallenge(verifier);
+      localStorage.setItem("pkce_verifier", verifier);
+      localStorage.setItem("final_redirect_uri", redirectUri);
+
+      // Use auth.html as the redirect URI for the OAuth flow
+      const oauthRedirectUri = window.location.origin + window.location.pathname;
+      const authUrl = `${authEndpoint}?response_type=code&client_id=${clientId}&redirect_uri=${encodeURIComponent(oauthRedirectUri)}&scope=${encodeURIComponent(scope)}&code_challenge=${challenge}&code_challenge_method=S256&access_type=offline&prompt=consent`;
+      window.location.href = authUrl;
+    }
+
+    async function exchangeCodeForToken(code, finalRedirectUri) {
+      setStatus("🔄 Exchanging code for token...");
+      const verifier = localStorage.getItem("pkce_verifier");
+
+      // Use auth.html as the redirect URI for token exchange
+      const oauthRedirectUri = window.location.origin + window.location.pathname;
+      console.log("Current URL:", window.location.href);
+      console.log("OAuth Redirect URI:", oauthRedirectUri);
+
+      const body = new URLSearchParams({
+        code: code,
+        client_id: clientId,
+        client_secret: clientSecret,
+        code_verifier: verifier,
+        redirect_uri: oauthRedirectUri,
+        grant_type: "authorization_code"
+      });
+
+      console.log("Token exchange request body:", body.toString());
+      console.log("Redirect URI:", oauthRedirectUri);
+
+      const res = await fetch(tokenEndpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: body.toString()
+      });
+
+      const data = await res.json();
+      console.log("Token exchange response:", data);
+      
+      if (data.access_token) {
+        saveTokens(data);
+        redirectToApp(finalRedirectUri, data.access_token);
+      } else {
+        setStatus("❌ Token exchange failed: " + (data.error_description || data.error || "Unknown error"));
+        console.error("Token exchange error:", data);
+      }
+    }
+
+    // === Main Flow ===
+    (async () => {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const code = params.get("code");
+        const redirectUri = params.get("redirect_uri");
+
+        // If we have an authorization code, exchange it for a token
+        if (code) {
+          const finalRedirectUri = redirectUri || localStorage.getItem("final_redirect_uri");
+          if (!finalRedirectUri) {
+            setStatus("❌ Missing redirect_uri parameter");
+            return;
+          }
+          await exchangeCodeForToken(code, finalRedirectUri);
+          return;
+        }
+
+        // If no code, start the OAuth flow
+        if (redirectUri) {
+          const stored = getStoredTokens();
+          if (stored) {
+            setStatus("✅ Using cached token...");
+            redirectToApp(redirectUri, stored.access_token);
+          } else {
+            await startOAuthFlow(redirectUri);
+          }
+        } else {
+          setStatus("❌ Missing redirect_uri parameter");
+        }
+      } catch (err) {
+        console.error(err);
+        setStatus("❌ Error: " + err.message);
+      }
+    })();
+  </script>
+</body>
+</html>

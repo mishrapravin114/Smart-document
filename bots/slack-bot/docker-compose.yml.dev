@@ -1,0 +1,15 @@
+services:
+  fastapi-app-dev:
+    image: sg-slack-bot-3
+    container_name: sg-slack-bot-3
+    ports:
+      - "8001:8000"  # Map internal port 8000 to external 8001
+    volumes:
+      - fastapi_db_dev:/data  # Persist SQLite DB
+    restart: always
+    env_file:
+      - dev.env   # ✅ Load environment variables from prod.env
+    command: ["python", "-u", "app.py"]
+volumes:
+  fastapi_db_dev:
+    driver: local

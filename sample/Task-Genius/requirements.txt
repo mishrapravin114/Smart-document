@@ -1,0 +1,14 @@
+openai
+notebook
+ipywidgets
+gradio
+fastapi
+openlit
+colorama
+opentelemetry-sdk 
+opentelemetry-exporter-otlp 
+opentelemetry-instrumentation-requests 
+newrelic-telemetry-sdk
+python-dotenv
+autogen-agentchat
+autogen-ext

@@ -1,0 +1,46 @@
+version: '3.8'
+x-common-env-vars: &common-env-vars
+  ENV:
+  AUTO_RUN_DB_MIGRATIONS_ON_STARTUP: "0"
+  SQLALCHEMY_DATABASE_URI:
+  SQLALCHEMY_POOL_SIZE:
+  OPENAI_API_KEY:
+  OPENAI_ASSISTANT_ID:
+  JWT_PUBLIC_KEY:
+
+services:
+  api:
+    build:
+      context: ./app
+      dockerfile: Dockerfile
+    ports:
+      - "9000:9000"
+    environment:
+      <<: *common-env-vars
+    volumes:
+      - ./app:/app
+    networks:
+      - smart_document_network
+    depends_on:
+      - smart-document-db
+
+  smart-document-db:
+    container_name: smart-document-db
+    image: postgres:15
+    ports:
+      - "5433:5432"
+    environment:
+      - POSTGRES_USER=appuser
+      - POSTGRES_PASSWORD=apppassword
+      - POSTGRES_DB=smart_document
+    volumes:
+      - smart_document_db_data:/var/lib/postgresql/data
+    networks:
+      - smart_document_network
+
+networks:
+  smart_document_network:
+    driver: bridge
+
+volumes:
+  smart_document_db_data:
