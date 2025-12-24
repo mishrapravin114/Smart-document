@@ -8,9 +8,6 @@ import os
 security = HTTPBearer()
 
 def verify_jwt_token(credentials: HTTPAuthorizationCredentials = Security(security)) -> dict:
-    """
-    Verify JWT token from gopark-backend
-    """
     try:
         jwt_public_key = os.getenv("JWT_PUBLIC_KEY", "")
         payload = jwt.decode(
